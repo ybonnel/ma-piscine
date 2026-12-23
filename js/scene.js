@@ -335,86 +335,55 @@ export function buildPoolScene(scene) {
     addBox(pergolaGroup, pgW + 0.14, 0.13, 0.07, pgCenterX, beamY + 0.02, rz, matWood);
   }
 
-  // Wisteria (Glycine) pergola roof canopy: climbing vines, dense foliage & hanging lilac racemes
-  const wisteriaGroup = new THREE.Group();
-  wisteriaGroup.name = 'ToitGlycine';
-  wisteriaGroup.visible = true;
-  pergolaGroup.add(wisteriaGroup);
+  // Canisse (natural reed/bamboo screening) pergola roof resting on top of the rafters
+  const canisseGroup = new THREE.Group();
+  canisseGroup.name = 'ToitCanisse';
+  canisseGroup.visible = true;
+  pergolaGroup.add(canisseGroup);
 
-  const matWisteriaWood = new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.94 });
-  const matWisteriaLeaf1 = new THREE.MeshStandardMaterial({ color: 0x3d722c, roughness: 0.85 });
-  const matWisteriaLeaf2 = new THREE.MeshStandardMaterial({ color: 0x538e3a, roughness: 0.84 });
-  const matWisteriaLeaf3 = new THREE.MeshStandardMaterial({ color: 0x6ba649, roughness: 0.86 });
-  const leafMats = [matWisteriaLeaf1, matWisteriaLeaf2, matWisteriaLeaf3];
+  const canisseMats = [
+    new THREE.MeshStandardMaterial({ color: 0xcab082, roughness: 0.88 }),
+    new THREE.MeshStandardMaterial({ color: 0xb99c6b, roughness: 0.90 }),
+    new THREE.MeshStandardMaterial({ color: 0xd6c096, roughness: 0.86 }),
+    new THREE.MeshStandardMaterial({ color: 0xa98b5b, roughness: 0.91 }),
+  ];
 
-  const matFlower1 = new THREE.MeshStandardMaterial({ color: 0x7e5bc7, roughness: 0.72 });
-  const matFlower2 = new THREE.MeshStandardMaterial({ color: 0xa584f0, roughness: 0.72 });
-  const matFlower3 = new THREE.MeshStandardMaterial({ color: 0xcab8fa, roughness: 0.74 });
-  const flowerMats = [matFlower1, matFlower2, matFlower3];
-
-  // Deterministic pseudo-random generator for organic natural placement
-  let wSeed = 1337;
-  const wRand = () => {
-    wSeed = (wSeed * 16807) % 2147483647;
-    return (wSeed - 1) / 2147483646;
+  // Deterministic pseudo-random generator for natural stalk variation
+  let cSeed = 4242;
+  const cRand = () => {
+    cSeed = (cSeed * 16807) % 2147483647;
+    return (cSeed - 1) / 2147483646;
   };
 
-  // Climbing twisted woody vines wrapping up the two +Z pergola posts
-  for (const [vxBase, vzBase] of [[pgX1, pgZ2], [pgX2, pgZ2]]) {
-    const segs = 14;
-    for (let s = 0; s < segs; s++) {
-      const t0 = s / segs;
-      const t1 = (s + 1) / segs;
-      const a0 = t0 * Math.PI * 3.5;
-      const a1 = t1 * Math.PI * 3.5;
-      const r = 0.105;
-      const p0 = new THREE.Vector3(vxBase + Math.cos(a0) * r, 0.08 + t0 * (pgH - 0.1), vzBase + Math.sin(a0) * r);
-      const p1 = new THREE.Vector3(vxBase + Math.cos(a1) * r, 0.08 + t1 * (pgH - 0.1), vzBase + Math.sin(a1) * r);
-      const dir = new THREE.Vector3().subVectors(p1, p0);
-      const len = dir.length();
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.022 * (1 - t0 * 0.35), 0.028 * (1 - t0 * 0.35), len + 0.02, 6),
-        matWisteriaWood
-      );
-      stem.position.copy(p0).addScaledVector(dir, 0.5);
-      stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-      stem.castShadow = true;
-      wisteriaGroup.add(stem);
-    }
+  // Natural reed/bamboo stalks running along Z (perpendicular to the X rafters)
+  const canisseSpanX = pgW + 0.24;
+  const canisseSpanZ = pgL + 0.26;
+  const canisseY = beamY + 0.105;
+  const stalkCount = 104;
+  const stalkGeo = new THREE.CylinderGeometry(0.013, 0.013, canisseSpanZ, 6);
+  stalkGeo.rotateX(Math.PI / 2);
+
+  for (let i = 0; i < stalkCount; i++) {
+    const t = i / (stalkCount - 1);
+    const sx = pgX1 - 0.12 + t * canisseSpanX + (cRand() - 0.5) * 0.005;
+    const radScale = 0.82 + cRand() * 0.42;
+    const stalk = new THREE.Mesh(stalkGeo, canisseMats[i % canisseMats.length]);
+    stalk.position.set(sx, canisseY + (cRand() - 0.5) * 0.004, pgCenterZ + (cRand() - 0.5) * 0.03);
+    stalk.scale.set(radScale, radScale, 1);
+    stalk.castShadow = true;
+    stalk.receiveShadow = true;
+    canisseGroup.add(stalk);
   }
 
-  // Lush foliage clusters weaving over and slightly spilling past the pergola roof
-  const leafGeo = new THREE.DodecahedronGeometry(0.36, 1);
-  for (let gx = 0; gx < 9; gx++) {
-    for (let gz = 0; gz < 11; gz++) {
-      const fx = pgX1 - 0.15 + (gx / 8) * (pgW + 0.30) + (wRand() - 0.5) * 0.28;
-      const fz = pgZ1 - 0.15 + (gz / 10) * (pgL + 0.30) + (wRand() - 0.5) * 0.28;
-      const fy = beamY + 0.14 + (wRand() - 0.3) * 0.14;
-      const leaf = new THREE.Mesh(leafGeo, leafMats[(gx + gz) % leafMats.length]);
-      leaf.position.set(fx, fy, fz);
-      leaf.scale.set(0.95 + wRand() * 0.65, 0.42 + wRand() * 0.28, 0.95 + wRand() * 0.65);
-      leaf.rotation.set(wRand() * 0.4, wRand() * Math.PI, wRand() * 0.4);
-      leaf.castShadow = true;
-      leaf.receiveShadow = true;
-      wisteriaGroup.add(leaf);
-    }
-  }
-
-  // Cascading lavender/lilac wisteria flower racemes (grappes pendantes)
-  const racemeGeo = new THREE.ConeGeometry(0.065, 0.42, 6);
-  // Flip cone so narrow tip points downward
-  racemeGeo.rotateX(Math.PI);
-  for (let f = 0; f < 88; f++) {
-    const rx = pgX1 - 0.05 + wRand() * (pgW + 0.10);
-    const rz = pgZ1 - 0.05 + wRand() * (pgL + 0.10);
-    const lenScale = 0.65 + wRand() * 0.85;
-    const matF = flowerMats[f % flowerMats.length];
-    const raceme = new THREE.Mesh(racemeGeo, matF);
-    raceme.position.set(rx, beamY - 0.12 - lenScale * 0.16, rz);
-    raceme.scale.set(0.85 + wRand() * 0.45, lenScale, 0.85 + wRand() * 0.45);
-    raceme.rotation.set((wRand() - 0.5) * 0.18, wRand() * Math.PI, (wRand() - 0.5) * 0.18);
-    raceme.castShadow = true;
-    wisteriaGroup.add(raceme);
+  // Thin galvanized binding wires holding the canisse stalks together along X
+  const matWire = new THREE.MeshStandardMaterial({ color: 0x5c636b, roughness: 0.45, metalness: 0.7 });
+  const wireGeo = new THREE.CylinderGeometry(0.004, 0.004, canisseSpanX + 0.02, 5);
+  wireGeo.rotateZ(Math.PI / 2);
+  for (let w = 0; w < 6; w++) {
+    const wz = pgZ1 + 0.25 + (w / 5) * (pgL - 0.50);
+    const wire = new THREE.Mesh(wireGeo, matWire);
+    wire.position.set(pgCenterX, canisseY + 0.012, wz);
+    canisseGroup.add(wire);
   }
 
   // Warm pergola string lights (guirlande guinguette - lights up at dusk/night)
@@ -859,7 +828,7 @@ export function buildPoolScene(scene) {
 
   return {
     root,
-    wisteriaGroup,
+    canisseGroup,
     furnitureGroup,
     dimensionsGroup,
     setCoverOpen,

@@ -207,7 +207,7 @@ document.getElementById('chk-furniture').addEventListener('change', (e) => {
   poolScene.furnitureGroup.visible = e.target.checked;
 });
 document.getElementById('chk-shade').addEventListener('change', (e) => {
-  poolScene.shadeSail.visible = e.target.checked;
+  poolScene.wisteriaGroup.visible = e.target.checked;
 });
 document.getElementById('chk-dims').addEventListener('change', (e) => {
   poolScene.dimensionsGroup.visible = e.target.checked;

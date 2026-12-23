@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scène 3D — Piscine 4×9 m &amp; Terrasse</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: rgba(15, 23, 42, 0.82);
+      --bg-hover: rgba(30, 41, 59, 0.92);
+      --border: rgba(148, 163, 184, 0.22);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: var(--text);
+    }
+    #canvas-container {
+      width: 100%; height: 100%; position: fixed; inset: 0;
+    }
+    #canvas-container canvas { display: block; outline: none; }
+
+    /* Control Panel */
+    #control-panel {
+      position: fixed; top: 14px; left: 14px; z-index: 10;
+      width: 288px; max-height: calc(100vh - 90px);
+      background: var(--bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      transition: max-height 0.25s ease;
+    }
+    #control-panel.collapsed .panel-body { display: none; }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.01em; }
+    .panel-title p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    #btn-collapse {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      width: 28px; height: 28px; border-radius: 8px; cursor: pointer;
+      font-size: 14px; display: flex; align-items: center; justify-content: center;
+    }
+    #btn-collapse:hover { background: var(--bg-hover); }
+
+    .panel-body {
+      padding: 12px 14px;
+      overflow-y: auto; max-height: calc(100vh - 150px);
+      display: flex; flex-direction: column; gap: 13px;
+    }
+    .section-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); font-weight: 600; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-label span.val { color: var(--accent); font-weight: 700; text-transform: none; }
+
+    input[type="range"] {
+      width: 100%; accent-color: var(--accent); cursor: pointer;
+    }
+    .btn-row { display: flex; gap: 6px; }
+    .btn {
+      flex: 1; padding: 7px 10px; font-size: 12px; font-weight: 600;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.55); color: var(--text);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:hover { background: var(--bg-hover); }
+    .btn.active {
+      background: var(--accent-soft); border-color: var(--accent); color: #e0f2fe;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border: none; color: #fff; padding: 9px 12px; width: 100%;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    .toggle-list { display: flex; flex-direction: column; gap: 7px; }
+    .toggle-item {
+      display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer;
+      user-select: none;
+    }
+    .toggle-item input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    #export-status { font-size: 11px; color: #7dd3fc; text-align: center; min-height: 14px; margin-top: 4px; }
+
+    /* Bottom Camera Bar */
+    #camera-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 10; max-width: calc(100vw - 24px);
+      display: flex; gap: 6px; padding: 7px;
+      background: var(--bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #camera-bar::-webkit-scrollbar { display: none; }
+    #camera-bar button {
+      white-space: nowrap; flex: 0 0 auto;
+      padding: 6px 11px; font-size: 12px; font-weight: 600;
+      border-radius: 8px; border: 1px solid transparent;
+      background: rgba(30, 41, 59, 0.55); color: var(--text);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    #camera-bar button:hover { background: var(--bg-hover); }
+    #camera-bar button.active {
+      background: var(--accent-soft); border-color: var(--accent); color: #e0f2fe;
+    }
+
+    /* Photo Comparison PiP */
+    #photo-compare {
+      position: fixed; top: 14px; right: 14px; z-index: 10;
+      width: 280px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+    #photo-compare.hidden { display: none; }
+    .photo-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 10px; font-size: 11px; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    #btn-close-photo {
+      background: none; border: none; color: var(--text); cursor: pointer; font-size: 14px;
+    }
+    #photo-compare-img { width: 100%; display: block; object-fit: cover; max-height: 210px; }
+
+    @media (max-width: 640px) {
+      #control-panel { width: calc(100vw - 28px); max-width: 320px; }
+      #photo-compare { width: 180px; top: auto; bottom: 72px; right: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <aside id="control-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <h1>Piscine 4×9 m &amp; Terrasse</h1>
+        <p>Scène 3D interactive</p>
+      </div>
+      <button id="btn-collapse" title="Réduire / Ouvrir">☰</button>
+    </div>
+
+    <div class="panel-body">
+      <div>
+        <div class="section-label"><span>Mode 3D</span></div>
+        <div class="btn-row">
+          <button class="btn active" id="btn-mode-arch">Architecturale</button>
+          <button class="btn" id="btn-mode-mesh">Photo 3D</button>
+          <button class="btn" id="btn-mode-ply">Points</button>
+        </div>
+        <div id="recon-status" style="font-size:11px;color:#7dd3fc;margin-top:4px;min-height:14px;"></div>
+      </div>
+
+      <div id="arch-controls" style="display:flex;flex-direction:column;gap:13px;">
+      <div>
+        <div class="section-label">
+          <span>Volet roulant</span>
+          <span class="val" id="cover-val">0 %</span>
+        </div>
+        <input id="cover-slider" type="range" min="0" max="100" value="0" />
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn" id="btn-toggle-cover">Ouvrir / Fermer le volet</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label"><span>Terrain autour</span></div>
+        <div class="btn-row">
+          <button class="btn active" id="btn-ground-earth">Terre (actuel)</button>
+          <button class="btn" id="btn-ground-lawn">Projet Gazon</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label"><span>Aménagement</span></div>
+        <div class="toggle-list">
+          <label class="toggle-item"><input type="checkbox" id="chk-furniture" /> Mobilier terrasse &amp; pergola</label>
+          <label class="toggle-item"><input type="checkbox" id="chk-shade" /> Voile d'ombrage pergola</label>
+          <label class="toggle-item"><input type="checkbox" id="chk-dims" /> Afficher les cotes (4×9 m)</label>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>Heure du jour</span>
+          <span class="val" id="hour-val">14h30</span>
+        </div>
+        <input id="hour-slider" type="range" min="7" max="22" step="0.25" value="14.5" />
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn" id="btn-weather-winter">Hiver (photos)</button>
+          <button class="btn active" id="btn-weather-summer">Été ensoleillé</button>
+        </div>
+      </div>
+
+      <div>
+        <button class="btn btn-primary" id="btn-export-glb">Télécharger le modèle 3D (.GLB)</button>
+        <div id="export-status"></div>
+      </div>
+      </div>
+
+      <div id="recon-controls" style="display:none;flex-direction:column;gap:12px;">
+        <div id="point-size-wrap" style="display:none;">
+          <div class="section-label">
+            <span>Taille des points</span>
+            <span class="val" id="pt-size-val">0.060</span>
+          </div>
+          <input id="pt-size-slider" type="range" min="0.015" max="0.14" step="0.005" value="0.06" />
+        </div>
+        <p style="font-size:11.5px;color:var(--muted);line-height:1.4;">
+          Reconstruction 3D générée par IA (VGGT-1B sur GPU T4) directement à partir de vos 8 photos.
+        </p>
+        <a class="btn btn-primary" href="./recon_mesh_web.glb" download="piscine-reconstruction-ia.glb" style="text-align:center;text-decoration:none;">
+          Télécharger maillage IA (.GLB)
+        </a>
+        <a class="btn" href="./recon_pointcloud.ply" download="piscine-nuage-points.ply" style="text-align:center;text-decoration:none;">
+          Télécharger nuage de points (.PLY)
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <div id="photo-compare" class="hidden">
+    <div class="photo-header">
+      <span id="photo-compare-label">Photo originale</span>
+      <button id="btn-close-photo" title="Fermer">✕</button>
+    </div>
+    <img id="photo-compare-img" alt="Photo originale de référence" />
+  </div>
+
+  <nav id="camera-bar">
+    <button class="active" data-preset="overview">Vue 3/4</button>
+    <button data-preset="aerial">Aérienne</button>
+    <button data-preset="pergola">Sous pergola</button>
+    <button data-preset="photo3">Angle Photo 3</button>
+    <button data-preset="photo6">Angle Photo 6</button>
+    <button data-preset="photo7">Angle Photo 7</button>
+    <button data-preset="photo8">Angle Photo 8</button>
+    <button data-preset="photo2">Angle Photo 2</button>
+  </nav>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

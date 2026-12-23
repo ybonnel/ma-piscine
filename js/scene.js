@@ -10,6 +10,7 @@ import {
   createRoofTileTexture,
   createPlasterTexture,
   createPoolLinerTexture,
+  createCanisseTextures,
 } from './textures.js';
 
 export function buildPoolScene(scene) {
@@ -335,55 +336,94 @@ export function buildPoolScene(scene) {
     addBox(pergolaGroup, pgW + 0.14, 0.13, 0.07, pgCenterX, beamY + 0.02, rz, matWood);
   }
 
-  // Canisse (natural reed/bamboo screening) pergola roof resting on top of the rafters
+  // Canisse (natural woven reed/bamboo mat) pergola roof resting over the rafters
   const canisseGroup = new THREE.Group();
   canisseGroup.name = 'ToitCanisse';
   canisseGroup.visible = true;
   pergolaGroup.add(canisseGroup);
 
-  const canisseMats = [
-    new THREE.MeshStandardMaterial({ color: 0xcab082, roughness: 0.88 }),
-    new THREE.MeshStandardMaterial({ color: 0xb99c6b, roughness: 0.90 }),
-    new THREE.MeshStandardMaterial({ color: 0xd6c096, roughness: 0.86 }),
-    new THREE.MeshStandardMaterial({ color: 0xa98b5b, roughness: 0.91 }),
-  ];
+  const canisseTex = createCanisseTextures(2.4, 2.6);
+  const matCanisse = new THREE.MeshStandardMaterial({
+    map: canisseTex.map,
+    alphaMap: canisseTex.alphaMap,
+    bumpMap: canisseTex.bumpMap,
+    bumpScale: 0.032,
+    alphaTest: 0.42,
+    roughness: 0.92,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
 
-  // Deterministic pseudo-random generator for natural stalk variation
+  // Deterministic pseudo-random generator for organic reed irregularities
   let cSeed = 4242;
   const cRand = () => {
     cSeed = (cSeed * 16807) % 2147483647;
     return (cSeed - 1) / 2147483646;
   };
 
-  // Natural reed/bamboo stalks running along Z (perpendicular to the X rafters)
-  const canisseSpanX = pgW + 0.24;
-  const canisseSpanZ = pgL + 0.26;
-  const canisseY = beamY + 0.105;
-  const stalkCount = 104;
-  const stalkGeo = new THREE.CylinderGeometry(0.013, 0.013, canisseSpanZ, 6);
-  stalkGeo.rotateX(Math.PI / 2);
-
-  for (let i = 0; i < stalkCount; i++) {
-    const t = i / (stalkCount - 1);
-    const sx = pgX1 - 0.12 + t * canisseSpanX + (cRand() - 0.5) * 0.005;
-    const radScale = 0.82 + cRand() * 0.42;
-    const stalk = new THREE.Mesh(stalkGeo, canisseMats[i % canisseMats.length]);
-    stalk.position.set(sx, canisseY + (cRand() - 0.5) * 0.004, pgCenterZ + (cRand() - 0.5) * 0.03);
-    stalk.scale.set(radScale, radScale, 1);
-    stalk.castShadow = true;
-    stalk.receiveShadow = true;
-    canisseGroup.add(stalk);
+  // Two slightly overlapping natural canisse rolls draped over the 8 transverse rafters
+  const canisseSpanX = pgW + 0.28;
+  const canisseSpanZ = pgL + 0.30;
+  const canisseY = beamY + 0.095;
+  const rafterZPositions = [];
+  for (let i = 0; i < rafterCount; i++) {
+    rafterZPositions.push(pgZ1 + 0.35 + (i / (rafterCount - 1)) * (pgL - 0.70));
   }
 
-  // Thin galvanized binding wires holding the canisse stalks together along X
-  const matWire = new THREE.MeshStandardMaterial({ color: 0x5c636b, roughness: 0.45, metalness: 0.7 });
-  const wireGeo = new THREE.CylinderGeometry(0.004, 0.004, canisseSpanX + 0.02, 5);
-  wireGeo.rotateZ(Math.PI / 2);
-  for (let w = 0; w < 6; w++) {
-    const wz = pgZ1 + 0.25 + (w / 5) * (pgL - 0.50);
-    const wire = new THREE.Mesh(wireGeo, matWire);
-    wire.position.set(pgCenterX, canisseY + 0.012, wz);
-    canisseGroup.add(wire);
+  const rollOverlap = 0.14;
+  const rollW = canisseSpanX / 2 + rollOverlap / 2;
+  const rollCentersX = [
+    pgCenterX - canisseSpanX / 4 + rollOverlap / 4,
+    pgCenterX + canisseSpanX / 4 - rollOverlap / 4,
+  ];
+
+  rollCentersX.forEach((rcx, idx) => {
+    const geo = new THREE.PlaneGeometry(rollW, canisseSpanZ, 36, 44);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const lx = pos.getX(v);
+      const lz = pos.getZ(v);
+      const worldZ = pgCenterZ + lz;
+      // Gentle natural sag (~1.6 cm) between rafters while resting flush on top of each rafter
+      let minDist = 10;
+      for (const rz of rafterZPositions) {
+        const d = Math.abs(worldZ - rz);
+        if (d < minDist) minDist = d;
+      }
+      const sag = -Math.min(0.018, minDist * minDist * 0.16);
+      const ripple = Math.sin(lx * 9.5 + idx * 1.7) * 0.004 + Math.cos(lz * 6.2) * 0.003;
+      pos.setY(v, sag + ripple);
+    }
+    geo.computeVertexNormals();
+    const matMesh = new THREE.Mesh(geo, matCanisse);
+    matMesh.position.set(rcx, canisseY + idx * 0.012, pgCenterZ);
+    matMesh.castShadow = true;
+    matMesh.receiveShadow = true;
+    canisseGroup.add(matMesh);
+  });
+
+  // Irregular overhanging natural reed tips along the front & back edges for an authentic organic silhouette
+  const tipMats = [
+    new THREE.MeshStandardMaterial({ color: 0xcab07c, roughness: 0.92 }),
+    new THREE.MeshStandardMaterial({ color: 0xb0925c, roughness: 0.94 }),
+    new THREE.MeshStandardMaterial({ color: 0xd9c292, roughness: 0.90 }),
+  ];
+  const tipGeo = new THREE.CylinderGeometry(0.0055, 0.004, 0.16, 5);
+  tipGeo.rotateX(Math.PI / 2);
+  for (const edgeSign of [-1, 1]) {
+    const baseZ = pgCenterZ + edgeSign * (canisseSpanZ / 2 - 0.02);
+    for (let t = 0; t < 78; t++) {
+      const tx = pgX1 - 0.13 + (t / 77) * (canisseSpanX - 0.02) + (cRand() - 0.5) * 0.015;
+      const protrude = 0.02 + cRand() * 0.09;
+      const tip = new THREE.Mesh(tipGeo, tipMats[t % tipMats.length]);
+      tip.position.set(tx, canisseY - 0.008 + (cRand() - 0.5) * 0.01, baseZ + edgeSign * protrude * 0.5);
+      tip.scale.set(0.75 + cRand() * 0.5, 0.75 + cRand() * 0.5, 0.55 + cRand() * 0.75);
+      tip.rotation.x = edgeSign * (0.04 + cRand() * 0.12);
+      tip.rotation.y = (cRand() - 0.5) * 0.08;
+      tip.castShadow = true;
+      canisseGroup.add(tip);
+    }
   }
 
   // Warm pergola string lights (guirlande guinguette - lights up at dusk/night)

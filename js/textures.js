@@ -261,3 +261,123 @@ export function createPoolLinerTexture(repeatX = 4, repeatY = 8) {
   }
   return finalizeTexture(c, repeatX, repeatY, true);
 }
+
+export function createCanisseTextures(repeatX = 3, repeatY = 2) {
+  const W = 1024;
+  const H = 512;
+  const cColor = makeCanvas(W, H);
+  const cAlpha = makeCanvas(W, H);
+  const cBump = makeCanvas(W, H);
+  const ctxC = cColor.getContext('2d');
+  const ctxA = cAlpha.getContext('2d');
+  const ctxB = cBump.getContext('2d');
+
+  // Transparent / dark background for micro-gaps between reed stalks
+  ctxC.fillStyle = '#3b2e1d';
+  ctxC.fillRect(0, 0, W, H);
+  ctxA.fillStyle = '#000000';
+  ctxA.fillRect(0, 0, W, H);
+  ctxB.fillStyle = '#000000';
+  ctxB.fillRect(0, 0, W, H);
+
+  let seed = 7919;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // Natural dried reed / bamboo palette (golden straw, honey, weathered tan, toasted brown)
+  const palette = [
+    [206, 178, 122],
+    [192, 159, 102],
+    [219, 195, 144],
+    [176, 141, 86],
+    [160, 128, 78],
+    [199, 175, 128],
+    [146, 118, 74],
+    [212, 184, 126],
+  ];
+
+  // Draw tightly packed, thin, slightly irregular natural reed stalks along Y
+  let x = 0;
+  while (x < W) {
+    const stalkW = 6.5 + rand() * 5.0; // crisp natural reeds readable even on mobile
+    const gap = 1.5 + rand() * 2.2;    // organic light gaps letting dappled sun filter through
+    const base = palette[Math.floor(rand() * palette.length)];
+    const shift = (rand() - 0.5) * 18;
+    const r = Math.max(60, Math.min(245, base[0] + shift));
+    const g = Math.max(50, Math.min(235, base[1] + shift * 0.9));
+    const b = Math.max(35, Math.min(200, base[2] + shift * 0.7));
+
+    // Cylindrical shading across each reed's width
+    const gradC = ctxC.createLinearGradient(x, 0, x + stalkW, 0);
+    gradC.addColorStop(0.0, `rgb(${Math.round(r * 0.58)}, ${Math.round(g * 0.55)}, ${Math.round(b * 0.50)})`);
+    gradC.addColorStop(0.32, `rgb(${Math.round(r * 1.06)}, ${Math.round(g * 1.04)}, ${Math.round(b * 1.0)})`);
+    gradC.addColorStop(0.65, `rgb(${Math.round(r * 0.95)}, ${Math.round(g * 0.93)}, ${Math.round(b * 0.88)})`);
+    gradC.addColorStop(1.0, `rgb(${Math.round(r * 0.52)}, ${Math.round(g * 0.49)}, ${Math.round(b * 0.45)})`);
+    ctxC.fillStyle = gradC;
+    ctxC.fillRect(x, 0, stalkW, H);
+
+    // Alpha: solid reed body
+    ctxA.fillStyle = '#ffffff';
+    ctxA.fillRect(x, 0, stalkW, H);
+
+    // Bump: cylindrical ridge
+    const gradB = ctxB.createLinearGradient(x, 0, x + stalkW, 0);
+    gradB.addColorStop(0.0, '#222222');
+    gradB.addColorStop(0.45, '#f0f0f0');
+    gradB.addColorStop(1.0, '#1e1e1e');
+    ctxB.fillStyle = gradB;
+    ctxB.fillRect(x, 0, stalkW, H);
+
+    // Longitudinal dry reed fiber striations
+    for (let s = 0; s < 2; s++) {
+      const fx = x + 1 + rand() * Math.max(1, stalkW - 2);
+      ctxC.fillStyle = rand() > 0.5 ? 'rgba(65,45,20,0.22)' : 'rgba(250,238,205,0.18)';
+      ctxC.fillRect(fx, 0, 0.9, H);
+    }
+
+    // Characteristic dark reed/bamboo nodes (nœuds) along the stalk
+    const nodeCount = 2 + Math.floor(rand() * 3);
+    for (let n = 0; n < nodeCount; n++) {
+      const ny = Math.floor(rand() * H);
+      ctxC.fillStyle = 'rgba(72, 50, 24, 0.68)';
+      ctxC.fillRect(x, ny, stalkW, 3);
+      ctxC.fillStyle = 'rgba(232, 212, 164, 0.45)';
+      ctxC.fillRect(x, ny + 3, stalkW, 2);
+      ctxB.fillStyle = '#ffffff';
+      ctxB.fillRect(x, ny, stalkW, 4);
+    }
+
+    // Subtle weathering blotches along reed
+    for (let w = 0; w < 3; w++) {
+      const wy = rand() * H;
+      const wh = 12 + rand() * 36;
+      ctxC.fillStyle = rand() > 0.5 ? 'rgba(85, 65, 38, 0.14)' : 'rgba(240, 224, 185, 0.12)';
+      ctxC.fillRect(x, wy, stalkW, wh);
+    }
+
+    x += stalkW + gap;
+  }
+
+  // Galvanized wire weaving rows binding the reeds together horizontally
+  const wireRows = [85, 256, 427];
+  for (const wy of wireRows) {
+    // Dark wire shadow
+    ctxC.fillStyle = 'rgba(30, 26, 22, 0.72)';
+    ctxC.fillRect(0, wy + 1, W, 3.5);
+    // Metallic wire highlight
+    ctxC.fillStyle = '#6c727a';
+    ctxC.fillRect(0, wy, W, 2.2);
+    ctxA.fillStyle = '#ffffff';
+    ctxA.fillRect(0, wy, W, 3);
+    ctxB.fillStyle = '#d8d8d8';
+    ctxB.fillRect(0, wy, W, 3);
+  }
+
+  return {
+    map: finalizeTexture(cColor, repeatX, repeatY, true),
+    alphaMap: finalizeTexture(cAlpha, repeatX, repeatY, false),
+    bumpMap: finalizeTexture(cBump, repeatX, repeatY, false),
+  };
+}

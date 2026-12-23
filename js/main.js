@@ -9,7 +9,7 @@ const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 160);
-camera.position.set(7.8, 4.6, -9.2);
+camera.position.set(-7.8, 4.6, -9.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -26,7 +26,7 @@ controls.dampingFactor = 0.06;
 controls.maxPolarAngle = Math.PI / 2 - 0.025;
 controls.minDistance = 2.0;
 controls.maxDistance = 42.0;
-controls.target.set(-1.5, 0.8, 0.8);
+controls.target.set(1.5, 0.8, 0.8);
 controls.update();
 
 // Lighting
@@ -108,15 +108,15 @@ function updateAtmosphere() {
 
 // Camera presets
 const PRESETS = {
-  overview: { pos: [7.8, 4.6, -9.2], target: [-1.5, 0.8, 0.8], photo: null, label: 'Vue 3/4' },
-  aerial: { pos: [1.0, 18.5, -9.5], target: [-1.2, 0.0, 1.2], photo: null, label: 'Plan aérien' },
-  pergola: { pos: [-4.9, 1.55, 2.6], target: [0.5, 0.7, -1.8], photo: null, label: 'Sous pergola' },
-  photo1: { pos: [4.2, 1.65, 5.2], target: [-0.4, 1.0, -5.5], photo: './photos/photo1.jpg', label: 'Angle Photo 1' },
-  photo2: { pos: [3.2, 1.65, -5.8], target: [2.2, 1.1, 8.8], photo: './photos/photo2.jpg', label: 'Angle Photo 2' },
-  photo3: { pos: [2.6, 1.65, -6.5], target: [-2.2, 1.1, 3.8], photo: './photos/photo3.jpg', label: 'Angle Photo 3' },
-  photo6: { pos: [2.5, 1.55, 8.6], target: [-3.5, 1.2, 3.2], photo: './photos/photo6.jpg', label: 'Angle Photo 6' },
-  photo7: { pos: [3.6, 1.65, 6.2], target: [-2.5, 1.0, 0.6], photo: './photos/photo7.jpg', label: 'Angle Photo 7' },
-  photo8: { pos: [4.2, 1.65, 4.5], target: [-0.8, 1.0, -5.0], photo: './photos/photo8.jpg', label: 'Angle Photo 8' },
+  overview: { pos: [-7.8, 4.6, -9.2], target: [1.5, 0.8, 0.8], photo: null, label: 'Vue 3/4' },
+  aerial: { pos: [-1.0, 18.5, -9.5], target: [1.2, 0.0, 1.2], photo: null, label: 'Plan aérien' },
+  pergola: { pos: [4.9, 1.55, 2.6], target: [-0.5, 0.7, -1.8], photo: null, label: 'Sous pergola' },
+  photo1: { pos: [-4.2, 1.65, 5.2], target: [0.4, 1.0, -5.5], photo: './photos/photo1.jpg', label: 'Angle Photo 1' },
+  photo2: { pos: [-3.2, 1.65, -5.8], target: [-2.2, 1.1, 8.8], photo: './photos/photo2.jpg', label: 'Angle Photo 2' },
+  photo3: { pos: [-2.6, 1.65, -6.5], target: [2.2, 1.1, 3.8], photo: './photos/photo3.jpg', label: 'Angle Photo 3' },
+  photo6: { pos: [-2.5, 1.55, 8.6], target: [3.5, 1.2, 3.2], photo: './photos/photo6.jpg', label: 'Angle Photo 6' },
+  photo7: { pos: [-3.6, 1.65, 6.2], target: [2.5, 1.0, 0.6], photo: './photos/photo7.jpg', label: 'Angle Photo 7' },
+  photo8: { pos: [-4.2, 1.65, 4.5], target: [0.8, 1.0, -5.0], photo: './photos/photo8.jpg', label: 'Angle Photo 8' },
 };
 
 let camAnim = null;

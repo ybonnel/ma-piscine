@@ -20,6 +20,7 @@ export function buildPoolScene(scene) {
 
   // Textures
   const tileTex = createTerraceTileTexture(6, 10);
+  const terraceExtTileTex = createTerraceTileTexture(5.5, 1.15);
   const walkwayTileTex = createTerraceTileTexture(5, 1.2);
   const stoneTex = createStoneWallTexture(5, 1.4);
   const woodPergolaTex = createWoodTexture('#a78254', 1, 3);
@@ -35,6 +36,7 @@ export function buildPoolScene(scene) {
 
   // Shared materials
   const matTerrace = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.72, metalness: 0.04 });
+  const matTerraceExt = new THREE.MeshStandardMaterial({ map: terraceExtTileTex, roughness: 0.72, metalness: 0.04 });
   const matWalkway = new THREE.MeshStandardMaterial({ map: walkwayTileTex, roughness: 0.72, metalness: 0.04 });
   const matStone = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.92, metalness: 0.02 });
   const matDressedStone = new THREE.MeshStandardMaterial({ color: 0xc8bfa8, roughness: 0.85 });
@@ -269,15 +271,18 @@ export function buildPoolScene(scene) {
   terraceGroup.name = 'Terrasse';
   root.add(terraceGroup);
 
-  // Main terrace: X from +2.38 to +7.4 (5.02m), Z from -2.7 to +5.7 (8.40m)
+  // Main terrace: X from +2.38 to +7.40 (5.02m), Z from -2.70 to +5.70 (8.40m)
   addBox(terraceGroup, 5.02, 0.05, 8.40, 4.89, 0.025, 1.50, matTerrace, false, true);
+
+  // Protruding +Z pergola terrace extension: X from +2.75 to +7.40 (4.65m), Z from +5.70 to +6.65 (0.95m)
+  addBox(terraceGroup, 4.65, 0.05, 0.95, 5.075, 0.025, 6.175, matTerraceExt, false, true);
 
   // +Z tiled walkway wrapping around pool end: X from -2.30 to +2.38 (4.68m), Z from +4.80 to +5.70 (0.90m)
   addBox(terraceGroup, 4.68, 0.05, 0.90, 0.04, 0.025, 5.25, matWalkway, false, true);
 
-  // Thin white gravel strip + dark anthracite retaining curb along +X edge of terrace
-  addBox(terraceGroup, 0.25, 0.035, 8.40, 7.525, 0.0175, 1.50, matGravel, false, true);
-  addBox(terraceGroup, 0.09, 0.14, 8.46, 7.68, 0.07, 1.50, matDarkMetal, true, true);
+  // Thin white gravel strip + dark anthracite retaining curb along +X edge of terrace (Z: -2.70..+6.65)
+  addBox(terraceGroup, 0.25, 0.035, 9.35, 7.525, 0.0175, 1.975, matGravel, false, true);
+  addBox(terraceGroup, 0.09, 0.14, 9.41, 7.68, 0.07, 1.975, matDarkMetal, true, true);
   // Dark edging along -Z terrace edge
   addBox(terraceGroup, 5.06, 0.06, 0.05, 4.90, 0.03, -2.72, matDarkMetal, false, true);
 
@@ -290,8 +295,8 @@ export function buildPoolScene(scene) {
 
   const pgX1 = 3.1;
   const pgX2 = 6.6;
-  const pgZ1 = 0.6;
-  const pgZ2 = 5.0;
+  const pgZ1 = 1.2;
+  const pgZ2 = 5.6;
   const pgH = 2.48;
   const postSize = 0.14;
   const pgCenterX = (pgX1 + pgX2) / 2;
@@ -454,42 +459,42 @@ export function buildPoolScene(scene) {
   stepsGroup.name = 'PasJaponais';
   root.add(stepsGroup);
 
-  // Path 1: 5 large rectangular beige slabs from +Z walkway to white door
+  // Path 1: 5 large rectangular beige slabs angling from -X/+Z walkway corner to white door
   for (let i = 0; i < 5; i++) {
-    addBox(stepsGroup, 0.82, 0.04, 0.52, -2.05, 0.02, 6.12 + i * 0.68, matWalkway, false, true);
+    addBox(stepsGroup, 0.78, 0.04, 0.56, -1.92 - i * 0.18, 0.02, 6.08 + i * 0.68, matWalkway, false, true);
   }
 
-  // Path 2: 3 smaller square slabs from terrace/+Z walkway toward black parasol
+  // Path 2: 3 smaller square slabs aligned with +X pool edge, leading from +Z walkway to black parasol
   for (let i = 0; i < 3; i++) {
-    addBox(stepsGroup, 0.48, 0.04, 0.48, 2.55, 0.02, 6.12 + i * 0.68, matWalkway, false, true);
+    addBox(stepsGroup, 0.50, 0.04, 0.50, 2.05, 0.02, 6.08 + i * 0.72, matWalkway, false, true);
   }
 
   // Black-covered folded cantilever parasol + white gravel circle + low stone retaining wall
   const parasolGroup = new THREE.Group();
   parasolGroup.name = 'ParasolPlie';
   const gravelCircle = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.03, 24), matGravelEnd);
-  gravelCircle.position.set(2.55, 0.015, 8.25);
+  gravelCircle.position.set(2.05, 0.015, 8.35);
   gravelCircle.receiveShadow = true;
   parasolGroup.add(gravelCircle);
 
   // Black base weight
-  addBox(parasolGroup, 0.32, 0.28, 0.32, 2.55, 0.16, 8.10, matDarkMetal);
+  addBox(parasolGroup, 0.32, 0.28, 0.32, 2.05, 0.16, 8.20, matDarkMetal);
   // Folded parasol in black cover
   const parasolCover = new THREE.Mesh(
     new THREE.CylinderGeometry(0.24, 0.18, 2.15, 12),
     new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.85 })
   );
-  parasolCover.position.set(2.55, 1.12, 8.40);
+  parasolCover.position.set(2.05, 1.12, 8.50);
   parasolCover.rotation.x = 0.06;
   parasolCover.castShadow = true;
   parasolGroup.add(parasolCover);
   root.add(parasolGroup);
 
-  // Low 2-course limestone retaining step behind terrace corner
-  addBox(root, 2.6, 0.45, 0.42, 5.8, 0.225, 8.35, matStone);
+  // Low 2-course limestone retaining step behind protruding terrace corner
+  addBox(root, 2.4, 0.45, 0.42, 6.1, 0.225, 8.35, matStone);
 
   // =========================================================================
-  // 6. STONE GARDEN WALL (+Z = 9.3m), WHITE DOOR, VINES & STORAGE ALCOVE
+  // 6. STONE GARDEN WALL (+Z = 9.35m), WHITE DOOR, VINES & STORAGE ALCOVE
   // =========================================================================
   const wallGroup = new THREE.Group();
   wallGroup.name = 'MurPierreEtPorte';
@@ -497,29 +502,30 @@ export function buildPoolScene(scene) {
 
   const wallZ = 9.35;
   const wallH = 2.65;
+  const doorX = -2.65;
 
   // Left segment of stone wall (from +X hedge to white door)
-  addBox(wallGroup, 9.8, wallH, 0.46, 3.35, wallH / 2, wallZ, matStone);
+  addBox(wallGroup, 10.42, wallH, 0.46, 3.04, wallH / 2, wallZ, matStone);
   // Lintel above white door
-  addBox(wallGroup, 1.35, 0.55, 0.46, -2.05, wallH - 0.275, wallZ, matStone);
+  addBox(wallGroup, 1.35, 0.55, 0.46, doorX, wallH - 0.275, wallZ, matStone);
   // Right segment between white door and alcove
-  addBox(wallGroup, 1.25, wallH, 0.46, -3.22, wallH / 2, wallZ, matStone);
+  addBox(wallGroup, 0.72, wallH, 0.46, -3.49, wallH / 2, wallZ, matStone);
 
   // Dressed limestone jambs around white door
   for (let b = 0; b < 6; b++) {
-    addBox(wallGroup, 0.24, 0.33, 0.49, -1.46, 0.18 + b * 0.35, wallZ, matDressedStone);
-    addBox(wallGroup, 0.24, 0.33, 0.49, -2.64, 0.18 + b * 0.35, wallZ, matDressedStone);
+    addBox(wallGroup, 0.24, 0.33, 0.49, doorX + 0.59, 0.18 + b * 0.35, wallZ, matDressedStone);
+    addBox(wallGroup, 0.24, 0.33, 0.49, doorX - 0.59, 0.18 + b * 0.35, wallZ, matDressedStone);
   }
 
   // White wooden garden door with diamond cutout & rusty latch plate
   const doorMat = new THREE.MeshStandardMaterial({ color: 0xebe9e1, roughness: 0.78 });
-  addBox(wallGroup, 0.96, 2.08, 0.08, -2.05, 1.04, wallZ + 0.05, doorMat);
+  addBox(wallGroup, 0.96, 2.08, 0.08, doorX, 1.04, wallZ + 0.05, doorMat);
   // Diamond cutout (dark backing)
   const diamond = new THREE.Mesh(
     new THREE.BoxGeometry(0.16, 0.16, 0.03),
     new THREE.MeshStandardMaterial({ color: 0x22201d, roughness: 0.9 })
   );
-  diamond.position.set(-2.05, 1.66, wallZ - 0.005);
+  diamond.position.set(doorX, 1.66, wallZ - 0.005);
   diamond.rotation.z = Math.PI / 4;
   wallGroup.add(diamond);
   // Rusty metal latch plate
@@ -527,7 +533,7 @@ export function buildPoolScene(scene) {
     new THREE.BoxGeometry(0.15, 0.13, 0.02),
     new THREE.MeshStandardMaterial({ color: 0x6b3a24, roughness: 0.85, metalness: 0.4 })
   );
-  latch.position.set(-2.05, 1.40, wallZ - 0.005);
+  latch.position.set(doorX, 1.40, wallZ - 0.005);
   wallGroup.add(latch);
 
   // Climbing bare vines along the stone wall
